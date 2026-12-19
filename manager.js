@@ -33,7 +33,7 @@ import {
   friendlyAuthError,
   sizeLabel,
   sizePriceCents,
-} from "./firebase-config.js?v=6";
+} from "./firebase-config.js?v=7";
 
 const app = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -65,14 +65,15 @@ function clearSubscriptions() {
   unsubs = [];
 }
 
-function setGateState(mode, emailText = "") {
+function setGateState(mode, emailText = "", errText = "") {
   $("#auth-gate").hidden = mode === "dashboard";
   $("#dashboard").hidden = mode !== "dashboard";
   $("#gate-forms").hidden = mode !== "forms";
   $("#gate-denied").hidden = mode !== "denied";
   $("#gate-loading").hidden = mode !== "loading";
   if (mode === "denied") {
-    $("#denied-email").textContent = emailText ? "Signed in as: " + emailText : "";
+    const base = emailText ? "Signed in as: " + emailText : "";
+    $("#denied-email").textContent = errText ? (base ? base + " (" + errText + ")" : errText) : base;
   }
 }
 
@@ -93,11 +94,13 @@ async function verifyAndLoadDashboard(user) {
   setGateState("loading");
 
   try {
+    await user.getIdToken(true);
     // Only an admin can list /users (enforced server-side by firestore.rules)
     await getDocs(query(collection(db, "users"), limit(1)));
   } catch (err) {
-    console.warn("Admin access check rejected:", err && err.code);
-    setGateState("denied", user.email || "");
+    const code = (err && (err.code || err.message)) ? String(err.code || err.message) : "unknown";
+    console.warn("Admin access check rejected:", code, err);
+    setGateState("denied", user.email || "", code);
     return;
   }
 

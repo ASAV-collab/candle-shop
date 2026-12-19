@@ -40,7 +40,7 @@ import {
   sizeLabel,
   sizePriceCents,
   cartLineKey,
-} from "./firebase-config.js?v=6";
+} from "./firebase-config.js?v=7";
 
 // ---------- SHOP INFO ----------
 const SHOP_CONFIG = {
