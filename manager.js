@@ -33,7 +33,7 @@ import {
   friendlyAuthError,
   sizeLabel,
   sizePriceCents,
-} from "./firebase-config.js?v=4";
+} from "./firebase-config.js?v=5";
 
 const app = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -207,9 +207,9 @@ function dollarsInput(cents) {
 
 function sizePricesSummary(p) {
   return (
-    "Small 4 oz " + formatMoney(sizePriceCents(p, "small")) +
-    " &middot; Medium 8 oz " + formatMoney(sizePriceCents(p, "medium")) +
-    " &middot; Large 12 oz " + formatMoney(sizePriceCents(p, "large"))
+    "4 oz " + formatMoney(sizePriceCents(p, "small")) +
+    " &middot; 8 oz " + formatMoney(sizePriceCents(p, "medium")) +
+    " &middot; 12 oz " + formatMoney(sizePriceCents(p, "large"))
   );
 }
 
@@ -366,15 +366,15 @@ function renderProductsAdmin() {
               '<input class="input" name="name" type="text" required value="' + esc(p.name) + '">' +
             "</div>" +
             '<div class="field-group">' +
-              '<label class="field-label">Medium 8 oz Price ($)</label>' +
+              '<label class="field-label">8 oz Price ($)</label>' +
               '<input class="input" name="price" type="number" step="0.01" min="1" required value="' + esc(dollars) + '">' +
             "</div>" +
             '<div class="field-group">' +
-              '<label class="field-label">Small 4 oz Price ($) <span class="muted">(blank = auto)</span></label>' +
+              '<label class="field-label">4 oz Price ($) <span class="muted">(blank = auto)</span></label>' +
               '<input class="input" name="price_small" type="number" step="0.01" min="1" placeholder="' + esc(dollarsInput(sizePriceCents({ priceCents: p.priceCents }, "small"))) + '" value="' + esc(ov.small) + '">' +
             "</div>" +
             '<div class="field-group">' +
-              '<label class="field-label">Large 12 oz Price ($) <span class="muted">(blank = auto)</span></label>' +
+              '<label class="field-label">12 oz Price ($) <span class="muted">(blank = auto)</span></label>' +
               '<input class="input" name="price_large" type="number" step="0.01" min="1" placeholder="' + esc(dollarsInput(sizePriceCents({ priceCents: p.priceCents }, "large"))) + '" value="' + esc(ov.large) + '">' +
             "</div>" +
             '<div class="field-group">' +

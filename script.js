@@ -40,7 +40,7 @@ import {
   sizeLabel,
   sizePriceCents,
   cartLineKey,
-} from "./firebase-config.js?v=4";
+} from "./firebase-config.js?v=5";
 
 // ---------- SHOP INFO ----------
 const SHOP_CONFIG = {
@@ -227,8 +227,7 @@ function sizePillsHTML(p, selected) {
         return (
           '<button type="button" class="size-pill' + (active ? " active" : "") + '" data-size="' + sz.key + '"' +
             ' role="radio" aria-checked="' + (active ? "true" : "false") + '">' +
-            '<span class="size-pill-name">' + esc(sz.label) + "</span>" +
-            '<span class="size-pill-oz">' + sz.oz + " oz</span>" +
+            '<span class="size-pill-name">' + sz.oz + " oz</span>" +
           "</button>"
         );
       }).join("") +

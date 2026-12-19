@@ -116,9 +116,9 @@ export function formatMoneyExact(cents) {
 // Small and Large default to base - $4 and base + $6 unless the product
 // document sets optional sizePricesCents.{small,large} overrides.
 export const SIZES = [
-  { key: "small", label: "Small", oz: 4, burnHours: 25, deltaCents: -400 },
-  { key: "medium", label: "Medium", oz: 8, burnHours: 45, deltaCents: 0 },
-  { key: "large", label: "Large", oz: 12, burnHours: 65, deltaCents: 600 },
+  { key: "small", label: "4 oz", oz: 4, burnHours: 25, deltaCents: -400 },
+  { key: "medium", label: "8 oz", oz: 8, burnHours: 45, deltaCents: 0 },
+  { key: "large", label: "12 oz", oz: 12, burnHours: 65, deltaCents: 600 },
 ];
 export const DEFAULT_SIZE = "medium";
 
@@ -134,7 +134,7 @@ export function getSize(key) {
 
 export function sizeLabel(key) {
   const s = getSize(key);
-  return s.label + " \u00b7 " + s.oz + " oz";
+  return s.oz + " oz";
 }
 
 export function sizeBurnText(key) {
