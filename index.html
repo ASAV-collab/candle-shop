@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAF6F0">
+  <meta name="description" content="Hand-poured candles. Order online and choose local pickup or shipping.">
+  <title>[SHOP NAME] · Hand-Poured Candles</title>
+  <link rel="icon" href="images/amber-vanilla.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#candles">Skip to candles</a>
+
+  <header class="hero" id="top">
+    <div class="wrap hero-inner">
+      <p class="eyebrow">Hand-poured in small batches</p>
+      <h1 class="hero-title" data-config="shopName">[SHOP NAME]</h1>
+      <p class="hero-tagline" data-config="tagline">Warm, cozy candles for every room in your home.</p>
+      <a class="btn btn-primary btn-lg hero-cta" href="#candles">Shop the Candles</a>
+      <p class="trust-line" aria-label="Accepted payment methods">Apple Pay &bull; Cash App Pay &bull; Cards &bull; PayPal</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="section" id="candles" aria-labelledby="candles-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="candles-title">Our Candles</h2>
+          <p class="section-sub">Tap Buy Now for Apple Pay, Cash App Pay, or card. Or pay with PayPal.</p>
+        </div>
+        <div class="product-grid" id="product-grid">
+          <noscript><p>Please turn on JavaScript to see the candles and checkout buttons.</p></noscript>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="about" aria-labelledby="about-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="about-title">About / How It Works</h2>
+          <p class="section-sub" data-config="aboutText">Every candle is hand-poured in small batches with clean-burning soy wax.</p>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num" aria-hidden="true">1</span>
+            <h3>Order</h3>
+            <p>Pick your candle and check out securely with Buy Now or PayPal.</p>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">2</span>
+            <h3>Pickup or Ship</h3>
+            <p><strong>Local pickup:</strong> <span data-config="pickupInfo"></span></p>
+            <p><strong>Shipping:</strong> <span data-config="shippingInfo"></span></p>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">3</span>
+            <h3>Enjoy</h3>
+            <p>Light it up, relax, and enjoy a warm, cozy home.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p class="footer-name" data-config="shopName">[SHOP NAME]</p>
+      <div class="footer-links">
+        <a id="contact-email" href="mailto:hello@yourshop.com">hello@yourshop.com</a>
+        <a id="contact-instagram" href="https://instagram.com/yourshop" target="_blank" rel="noopener">@yourshop</a>
+      </div>
+      <p class="footer-note">&copy; <span id="year">2026</span> <span data-config="shopName">[SHOP NAME]</span>. Hand-poured with care.</p>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="notice-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="notice-title" aria-describedby="notice-body">
+      <button class="modal-close" type="button" aria-label="Close notice" data-close>&times;</button>
+      <h2 id="notice-title">Checkout coming soon</h2>
+      <div id="notice-body" class="modal-body"></div>
+      <button class="btn btn-primary btn-block" type="button" data-close>Got it</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
