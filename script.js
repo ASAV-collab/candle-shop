@@ -559,7 +559,7 @@ function updateNavAccount() {
     return;
   }
   const fullName = (currentProfile && currentProfile.name) || currentUser.displayName || "";
-  const first = fullName.trim().split(/s+/)[0];
+  const first = fullName.trim().split(/\s+/)[0];
   label.textContent = first ? "Hi, " + first : "My Orders";
 }
 
