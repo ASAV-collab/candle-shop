@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAF6F0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>GlowCandle Manager</title>
+  <link rel="icon" href="images/amber-vanilla.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="manager.css">
+</head>
+<body>
+  <!-- Auth Gate (shown when signed out or checking access) -->
+  <main class="gate-wrap" id="auth-gate">
+    <section class="gate-card">
+      <p class="eyebrow">Owner Portal</p>
+      <h1>GlowCandle Manager</h1>
+      <p class="gate-sub">Manage customer accounts, live orders, and candle inventory.</p>
+
+      <div id="gate-forms">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-gate-tab="signin" role="tab" aria-selected="true">Sign In</button>
+          <button type="button" class="auth-tab" data-gate-tab="setup" role="tab" aria-selected="false">First-Time Setup</button>
+        </div>
+
+        <form id="mgr-signin-form" novalidate>
+          <div class="field-group">
+            <label class="field-label" for="mgr-signin-email">Owner Email</label>
+            <input id="mgr-signin-email" class="input" type="email" autocomplete="email" required placeholder="owner@example.com">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mgr-signin-password">Password</label>
+            <input id="mgr-signin-password" class="input" type="password" autocomplete="current-password" required placeholder="Your password">
+          </div>
+          <p class="form-error" id="mgr-signin-error" hidden></p>
+          <button class="btn btn-primary btn-block" type="submit" id="mgr-signin-btn">Sign In to Manager</button>
+        </form>
+
+        <form id="mgr-setup-form" hidden novalidate>
+          <p class="setup-note">First time opening Manager? Create your password with your owner email below.</p>
+          <div class="field-group">
+            <label class="field-label" for="mgr-setup-email">Owner Email</label>
+            <input id="mgr-setup-email" class="input" type="email" autocomplete="email" required placeholder="owner@example.com">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mgr-setup-password">Create Password <span class="muted">(min 6 chars)</span></label>
+            <input id="mgr-setup-password" class="input" type="password" autocomplete="new-password" minlength="6" required placeholder="Choose a strong password">
+          </div>
+          <p class="form-error" id="mgr-setup-error" hidden></p>
+          <button class="btn btn-primary btn-block" type="submit" id="mgr-setup-btn">Create Owner Login</button>
+        </form>
+      </div>
+
+      <div id="gate-denied" class="denied-box" hidden>
+        <h2>Access Restricted</h2>
+        <p>Access restricted to the shop owner.</p>
+        <p class="muted" id="denied-email"></p>
+        <div class="denied-actions">
+          <button class="btn btn-primary btn-block" type="button" id="denied-signout-btn">Sign Out</button>
+          <a class="btn btn-outline btn-block" href="index.html">Back to Shop</a>
+        </div>
+      </div>
+
+      <div id="gate-loading" class="loading-box" hidden>
+        <p>Verifying owner access...</p>
+      </div>
+
+      <p class="gate-footer"><a href="index.html">&larr; Back to GlowCandle Shop</a></p>
+    </section>
+  </main>
+
+  <!-- Owner Dashboard (shown ONLY after Firestore verifies admin access) -->
+  <div id="dashboard" hidden>
+    <header class="mgr-topbar">
+      <div class="wrap mgr-topbar-inner">
+        <div class="mgr-brand-group">
+          <span class="mgr-brand">GlowCandle</span>
+          <span class="mgr-badge">Manager</span>
+        </div>
+        <div class="mgr-topbar-actions">
+          <span class="owner-pill" id="owner-email-pill"></span>
+          <a class="btn btn-outline btn-sm" href="index.html">View Shop</a>
+          <button class="btn btn-primary btn-sm" type="button" id="mgr-signout-btn">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap mgr-main">
+      <!-- Stats Row -->
+      <section class="stats-grid" aria-label="Shop overview">
+        <article class="stat-card">
+          <span class="stat-label">Total Orders</span>
+          <strong class="stat-value" id="stat-orders">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Pending Orders</span>
+          <strong class="stat-value" id="stat-pending">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Total Revenue</span>
+          <strong class="stat-value" id="stat-revenue">$0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Customer Accounts</span>
+          <strong class="stat-value" id="stat-accounts">0</strong>
+        </article>
+      </section>
+
+      <!-- Main Tabs -->
+      <nav class="tab-bar" role="tablist" aria-label="Manager sections">
+        <button type="button" class="tab-btn active" data-tab="orders" role="tab" aria-selected="true">Orders</button>
+        <button type="button" class="tab-btn" data-tab="accounts" role="tab" aria-selected="false">Accounts</button>
+        <button type="button" class="tab-btn" data-tab="products" role="tab" aria-selected="false">Products &amp; Stock</button>
+      </nav>
+
+      <!-- TAB 1: ORDERS -->
+      <section class="tab-panel" id="panel-orders" role="tabpanel">
+        <div class="filter-row" id="order-filters" role="group" aria-label="Filter orders by status">
+          <button type="button" class="filter-pill active" data-status="All">All</button>
+          <button type="button" class="filter-pill" data-status="Pending Payment">Pending Payment</button>
+          <button type="button" class="filter-pill" data-status="Paid">Paid</button>
+          <button type="button" class="filter-pill" data-status="Making">Making</button>
+          <button type="button" class="filter-pill" data-status="Ready / Shipped">Ready / Shipped</button>
+          <button type="button" class="filter-pill" data-status="Completed">Completed</button>
+        </div>
+        <div id="mgr-orders-list" class="stack-list">
+          <p class="muted">Loading orders...</p>
+        </div>
+      </section>
+
+      <!-- TAB 2: ACCOUNTS -->
+      <section class="tab-panel" id="panel-accounts" role="tabpanel" hidden>
+        <div class="toolbar">
+          <input id="account-search" class="input search-input" type="search" placeholder="Search customers by name or email...">
+          <span class="muted" id="account-count-label"></span>
+        </div>
+        <div id="mgr-accounts-list" class="stack-list">
+          <p class="muted">Loading customer accounts...</p>
+        </div>
+      </section>
+
+      <!-- TAB 3: PRODUCTS & STOCK -->
+      <section class="tab-panel" id="panel-products" role="tabpanel" hidden>
+        <div class="toolbar">
+          <p class="muted" style="margin:0">Edits save directly to the live storefront.</p>
+          <button type="button" class="btn btn-primary btn-sm" id="add-product-toggle-btn">+ Add New Candle</button>
+        </div>
+
+        <form id="new-product-form" class="editor-card" hidden>
+          <h3>Add New Candle</h3>
+          <div class="form-grid">
+            <div class="field-group">
+              <label class="field-label" for="new-name">Candle Name</label>
+              <input id="new-name" class="input" type="text" required placeholder="e.g. Honey &amp; Fig">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="new-price">Price ($)</label>
+              <input id="new-price" class="input" type="number" step="0.01" min="1" required placeholder="18">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="new-stock">Stock Count</label>
+              <input id="new-stock" class="input" type="number" min="0" required value="15">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="new-badge">Badge <span class="muted">(optional)</span></label>
+              <input id="new-badge" class="input" type="text" placeholder="New, Seasonal, Bestseller">
+            </div>
+            <div class="field-group form-span-2">
+              <label class="field-label" for="new-notes">Scent Notes</label>
+              <input id="new-notes" class="input" type="text" required placeholder="Wild Honey • Fresh Fig • Warm Cedar">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="new-size">Size / Burn Time</label>
+              <input id="new-size" class="input" type="text" value="8 oz soy jar • ~45 hr burn">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="new-image">Image Path / URL</label>
+              <input id="new-image" class="input" type="text" value="images/amber-vanilla.svg">
+            </div>
+            <div class="field-group form-span-2">
+              <label class="field-label" for="new-stripe">Stripe Payment Link <span class="muted">(optional; falls back to multi-item link)</span></label>
+              <input id="new-stripe" class="input" type="url" placeholder="https://buy.stripe.com/...">
+            </div>
+          </div>
+          <p class="form-error" id="new-product-error" hidden></p>
+          <div class="editor-actions">
+            <button type="submit" class="btn btn-primary btn-sm" id="new-product-submit">Save New Candle</button>
+            <button type="button" class="btn btn-outline btn-sm" id="new-product-cancel">Cancel</button>
+          </div>
+        </form>
+
+        <div id="mgr-products-list" class="products-admin-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="mgr-toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="manager.js"></script>
+</body>
+</html>

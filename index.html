@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FAF6F0">
-  <meta name="description" content="Hand-poured candles. Order online and choose local pickup or shipping.">
+  <meta name="description" content="Hand-poured candles. Add to cart, create an account to track your orders, and pay securely with Apple Pay, Cash App Pay, or card.">
   <title>GlowCandle · Hand-Poured Candles</title>
   <link rel="icon" href="images/amber-vanilla.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -12,11 +12,28 @@
 <body>
   <a class="skip-link" href="#candles">Skip to candles</a>
 
+  <nav class="topbar" aria-label="Shop navigation">
+    <div class="wrap topbar-inner">
+      <a class="topbar-brand" href="#top" data-config="shopName">GlowCandle</a>
+      <div class="topbar-actions">
+        <button class="nav-btn nav-account" id="nav-account-btn" type="button" aria-label="Account and orders">
+          <span class="nav-icon" aria-hidden="true">&#128100;</span>
+          <span id="nav-account-label">Sign In</span>
+        </button>
+        <button class="nav-btn nav-cart" id="nav-cart-btn" type="button" aria-label="Open shopping cart">
+          <span class="nav-icon" aria-hidden="true">&#128722;</span>
+          <span>Cart</span>
+          <span class="cart-badge" id="cart-badge">0</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
   <header class="hero" id="top">
     <div class="wrap hero-inner">
       <p class="eyebrow">Hand-poured in small batches</p>
       <h1 class="hero-title" data-config="shopName">GlowCandle</h1>
-      <p class="hero-tagline" data-config="tagline">Warm, cozy candles for every room in your home.</p>
+      <p class="hero-tagline" data-config="tagline">Warm, cozy hand-poured candles for every room in your home.</p>
       <a class="btn btn-primary btn-lg hero-cta" href="#candles">Shop the Candles</a>
       <p class="trust-line" aria-label="Accepted payment methods">Apple Pay &bull; Cash App Pay &bull; Cards</p>
     </div>
@@ -27,10 +44,10 @@
       <div class="wrap">
         <div class="section-head">
           <h2 id="candles-title">Our Candles</h2>
-          <p class="section-sub">Tap Buy Now to check out fast with Apple Pay, Cash App Pay, or card.</p>
+          <p class="section-sub">Add candles to your cart, check out with your account, and pay fast with Apple Pay, Cash App Pay, or card.</p>
         </div>
         <div class="product-grid" id="product-grid">
-          <noscript><p>Please turn on JavaScript to see the candles and checkout buttons.</p></noscript>
+          <noscript><p>Please turn on JavaScript to see the candles and shopping cart.</p></noscript>
         </div>
       </div>
     </section>
@@ -44,8 +61,8 @@
         <ol class="steps">
           <li class="step">
             <span class="step-num" aria-hidden="true">1</span>
-            <h3>Order</h3>
-            <p>Pick your candle and check out securely with Buy Now.</p>
+            <h3>Fill Your Cart</h3>
+            <p>Add your favorite scents and sign in or create a quick account to save and track your order.</p>
           </li>
           <li class="step">
             <span class="step-num" aria-hidden="true">2</span>
@@ -55,8 +72,8 @@
           </li>
           <li class="step">
             <span class="step-num" aria-hidden="true">3</span>
-            <h3>Enjoy</h3>
-            <p>Light it up, relax, and enjoy a warm, cozy home.</p>
+            <h3>Pay &amp; Track</h3>
+            <p>Pay securely with Stripe and check live order updates anytime under <strong>My Orders</strong>.</p>
           </li>
         </ol>
       </div>
@@ -70,19 +87,140 @@
         <a id="contact-email" href="mailto:hello@yourshop.com">hello@yourshop.com</a>
         <a id="contact-instagram" href="https://instagram.com/yourshop" target="_blank" rel="noopener">@yourshop</a>
       </div>
-      <p class="footer-note">&copy; <span id="year">2026</span> <span data-config="shopName">GlowCandle</span>. Hand-poured with care.</p>
+      <p class="footer-note">
+        &copy; <span id="year">2026</span> <span data-config="shopName">GlowCandle</span>. Hand-poured with care.
+        &middot; <a class="footer-manager-link" href="manager.html">Manager</a>
+      </p>
     </div>
   </footer>
 
-  <div class="modal-backdrop" id="notice-modal" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="notice-title" aria-describedby="notice-body">
-      <button class="modal-close" type="button" aria-label="Close notice" data-close>&times;</button>
-      <h2 id="notice-title">Checkout coming soon</h2>
-      <div id="notice-body" class="modal-body"></div>
-      <button class="btn btn-primary btn-block" type="button" data-close>Got it</button>
+  <!-- Slide-Out Shopping Cart Drawer -->
+  <div class="drawer-backdrop" id="cart-backdrop" hidden></div>
+  <aside class="drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
+    <div class="drawer-head">
+      <h2 id="cart-title">Your Cart</h2>
+      <button class="icon-close" type="button" id="cart-close-btn" aria-label="Close cart">&times;</button>
+    </div>
+
+    <div class="drawer-body" id="cart-body">
+      <!-- Active cart view -->
+      <div id="cart-active-view">
+        <div id="cart-items" class="cart-items"></div>
+
+        <div id="cart-empty" class="empty-state" hidden>
+          <p class="empty-title">Your cart is empty</p>
+          <p class="empty-sub">Pick a candle or two to get started.</p>
+          <button class="btn btn-primary" type="button" id="cart-browse-btn">Browse Candles</button>
+        </div>
+
+        <div id="cart-checkout-panel" class="checkout-panel" hidden>
+          <div class="field-group">
+            <span class="field-label">Fulfillment</span>
+            <div class="toggle-group" role="radiogroup" aria-label="Fulfillment method">
+              <button type="button" class="toggle-pill active" data-fulfillment="pickup" aria-pressed="true">Local Pickup (Free)</button>
+              <button type="button" class="toggle-pill" data-fulfillment="shipping" aria-pressed="false">US Shipping</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="order-note">Order Note <span class="muted">(optional)</span></label>
+            <textarea id="order-note" class="input textarea" rows="2" maxlength="300" placeholder="Pickup time preference, gift note, or delivery instructions..."></textarea>
+          </div>
+
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <strong id="cart-subtotal">$0.00</strong>
+          </div>
+          <p class="checkout-hint" id="cart-auth-hint"></p>
+          <p class="form-error" id="cart-error" hidden></p>
+
+          <button class="btn btn-primary btn-block" type="button" id="cart-checkout-btn">Place Order &amp; Pay</button>
+        </div>
+      </div>
+
+      <!-- Order confirmation view -->
+      <div id="cart-confirm-view" class="confirm-view" hidden>
+        <div class="confirm-check" aria-hidden="true">&#10003;</div>
+        <h3>Order Placed!</h3>
+        <p class="confirm-order-num">Order <strong id="confirm-order-number">GC-000000</strong></p>
+        <div class="confirm-summary" id="confirm-summary"></div>
+        <div class="confirm-callout" id="confirm-callout" hidden></div>
+        <a class="btn btn-primary btn-block" id="confirm-stripe-btn" href="#" target="_blank" rel="noopener">Pay with Stripe</a>
+        <button class="btn btn-outline btn-block" type="button" id="confirm-orders-btn">View My Orders</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Customer Account & My Orders Modal -->
+  <div class="modal-backdrop" id="account-modal" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+      <button class="modal-close" type="button" aria-label="Close account window" id="account-close-btn">&times;</button>
+
+      <!-- Signed-out view -->
+      <div id="auth-view">
+        <h2 id="account-modal-title">Customer Account</h2>
+        <p class="modal-lead" id="auth-context-msg">Sign in or create an account to save your cart and track your candle orders.</p>
+
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-auth-tab="signin" role="tab" aria-selected="true">Sign In</button>
+          <button type="button" class="auth-tab" data-auth-tab="signup" role="tab" aria-selected="false">Create Account</button>
+        </div>
+
+        <form id="signin-form" class="auth-form" novalidate>
+          <div class="field-group">
+            <label class="field-label" for="signin-email">Email</label>
+            <input id="signin-email" class="input" type="email" autocomplete="email" required placeholder="you@example.com">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="signin-password">Password</label>
+            <input id="signin-password" class="input" type="password" autocomplete="current-password" required placeholder="Your password">
+          </div>
+          <p class="form-error" id="signin-error" hidden></p>
+          <button class="btn btn-primary btn-block" type="submit" id="signin-submit-btn">Sign In</button>
+        </form>
+
+        <form id="signup-form" class="auth-form" hidden novalidate>
+          <div class="field-group">
+            <label class="field-label" for="signup-name">Full Name</label>
+            <input id="signup-name" class="input" type="text" autocomplete="name" required placeholder="Your name">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="signup-email">Email</label>
+            <input id="signup-email" class="input" type="email" autocomplete="email" required placeholder="you@example.com">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="signup-password">Password <span class="muted">(min 6 chars)</span></label>
+            <input id="signup-password" class="input" type="password" autocomplete="new-password" minlength="6" required placeholder="Create a password">
+          </div>
+          <p class="form-error" id="signup-error" hidden></p>
+          <button class="btn btn-primary btn-block" type="submit" id="signup-submit-btn">Create Account</button>
+        </form>
+      </div>
+
+      <!-- Signed-in profile & My Orders view -->
+      <div id="profile-view" hidden>
+        <div class="profile-head">
+          <div>
+            <h2 id="profile-name">Your Account</h2>
+            <p class="profile-email" id="profile-email"></p>
+          </div>
+          <button class="btn btn-outline btn-sm" type="button" id="signout-btn">Sign Out</button>
+        </div>
+
+        <h3 class="orders-heading">My Orders</h3>
+        <div id="my-orders-list" class="orders-list">
+          <p class="muted">Loading your orders...</p>
+        </div>
+      </div>
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-text">Added to cart</span>
+    <button type="button" class="toast-action" id="toast-cart-btn">View Cart</button>
+  </div>
+
+  <script type="module" src="script.js"></script>
 </body>
 </html>
