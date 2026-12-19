@@ -6,7 +6,6 @@ import {
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
   signOut,
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import {
@@ -73,18 +72,6 @@ function setGateState(mode, emailText = "") {
   if (mode === "denied") {
     $("#denied-email").textContent = emailText ? "Signed in as: " + emailText : "";
   }
-}
-
-function setGateTab(tabName) {
-  document.querySelectorAll("[data-gate-tab]").forEach((b) => {
-    const active = b.getAttribute("data-gate-tab") === tabName;
-    b.classList.toggle("active", active);
-    b.setAttribute("aria-selected", active ? "true" : "false");
-  });
-  $("#mgr-signin-form").hidden = tabName !== "signin";
-  $("#mgr-setup-form").hidden = tabName !== "setup";
-  $("#mgr-signin-error").hidden = true;
-  $("#mgr-setup-error").hidden = true;
 }
 
 function setMainTab(tabName) {

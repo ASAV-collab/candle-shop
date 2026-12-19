@@ -18,11 +18,6 @@
       <p class="gate-sub">Manage customer accounts, live orders, and candle inventory.</p>
 
       <div id="gate-forms">
-        <div class="auth-tabs" role="tablist">
-          <button type="button" class="auth-tab active" data-gate-tab="signin" role="tab" aria-selected="true">Sign In</button>
-          <button type="button" class="auth-tab" data-gate-tab="setup" role="tab" aria-selected="false">First-Time Setup</button>
-        </div>
-
         <form id="mgr-signin-form" novalidate>
           <div class="field-group">
             <label class="field-label" for="mgr-signin-email">Owner Email</label>
@@ -36,19 +31,6 @@
           <button class="btn btn-primary btn-block" type="submit" id="mgr-signin-btn">Sign In to Manager</button>
         </form>
 
-        <form id="mgr-setup-form" hidden novalidate>
-          <p class="setup-note">First time opening Manager? Create your password with your owner email below.</p>
-          <div class="field-group">
-            <label class="field-label" for="mgr-setup-email">Owner Email</label>
-            <input id="mgr-setup-email" class="input" type="email" autocomplete="email" required placeholder="owner@example.com">
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="mgr-setup-password">Create Password <span class="muted">(min 6 chars)</span></label>
-            <input id="mgr-setup-password" class="input" type="password" autocomplete="new-password" minlength="6" required placeholder="Choose a strong password">
-          </div>
-          <p class="form-error" id="mgr-setup-error" hidden></p>
-          <button class="btn btn-primary btn-block" type="submit" id="mgr-setup-btn">Create Owner Login</button>
-        </form>
       </div>
 
       <div id="gate-denied" class="denied-box" hidden>
