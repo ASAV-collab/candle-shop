@@ -33,14 +33,20 @@ import {
   statusClass,
   formatDate,
   friendlyAuthError,
-} from "./firebase-config.js";
+  SIZES,
+  DEFAULT_SIZE,
+  normalizeSizeKey,
+  getSize,
+  sizeLabel,
+  sizePriceCents,
+  cartLineKey,
+} from "./firebase-config.js?v=4";
 
 // ---------- SHOP INFO ----------
 const SHOP_CONFIG = {
   shopName: "GlowCandle",
   tagline: "Warm, cozy hand-poured candles for every room in your home.",
   aboutText: "Every candle is hand-poured in small batches with clean-burning soy wax.",
-  pickupInfo: "Free. We'll message you when your order is ready.",
   shippingInfo: "We ship within the U.S. Orders usually go out in 2–3 business days.",
   contactEmail: "hello@yourshop.com",
   instagramHandle: "@yourshop",
@@ -61,7 +67,8 @@ const CART_STORAGE_KEY = "glowcandle_cart_v1";
 
 let catalog = PRODUCTS.map((p) => ({ ...p }));
 let cart = loadLocalCart();
-let fulfillment = "pickup";
+const FULFILLMENT = "shipping";
+let selectedSizes = {};
 let currentUser = null;
 let currentProfile = null;
 let pendingCheckout = false;
@@ -73,17 +80,42 @@ function loadLocalCart() {
     const raw = localStorage.getItem(CART_STORAGE_KEY);
     const arr = JSON.parse(raw || "[]");
     if (!Array.isArray(arr)) return [];
-    return arr
-      .filter((item) => item && item.id && Number(item.quantity) > 0)
-      .map((item) => ({ id: String(item.id), quantity: Math.min(20, Math.max(1, Math.floor(Number(item.quantity)))) }));
+    return normalizeCartEntries(arr);
   } catch {
     return [];
   }
 }
 
+// Cart entries are keyed by productId + size (e.g. "amber-vanilla__small").
+// Older saved carts without a size are treated as Medium (8 oz).
+function normalizeCartEntries(arr) {
+  if (!Array.isArray(arr)) return [];
+  const map = new Map();
+  for (const item of arr) {
+    if (!item || !item.id || !(Number(item.quantity) > 0)) continue;
+    let id = String(item.id);
+    let size = item.size;
+    if (id.includes("__")) {
+      const parts = id.split("__");
+      id = parts[0];
+      size = size || parts[1];
+    }
+    const sizeKey = normalizeSizeKey(size);
+    const key = cartLineKey(id, sizeKey);
+    const prev = map.get(key) || { key, id, size: sizeKey, quantity: 0 };
+    prev.quantity = Math.min(20, prev.quantity + Math.max(1, Math.floor(Number(item.quantity))));
+    map.set(key, prev);
+  }
+  return Array.from(map.values());
+}
+
+function cartForStorage() {
+  return cart.map((c) => ({ id: c.id, size: c.size, key: c.key, quantity: c.quantity }));
+}
+
 function saveLocalCart() {
   try {
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartForStorage()));
   } catch {
     // Ignore storage quota errors
   }
@@ -99,7 +131,7 @@ async function syncCartToCloud() {
         uid: currentUser.uid,
         email: currentUser.email || "",
         name: (currentProfile && currentProfile.name) || currentUser.displayName || "",
-        cart: cart.map((c) => ({ id: c.id, quantity: c.quantity })),
+        cart: cartForStorage(),
         updatedAt: serverTimestamp(),
       },
       { merge: true }
@@ -110,19 +142,7 @@ async function syncCartToCloud() {
 }
 
 function mergeCarts(localArr, remoteArr) {
-  const map = new Map();
-  for (const item of remoteArr || []) {
-    if (item && item.id && item.quantity > 0) {
-      map.set(String(item.id), Math.min(20, Math.floor(Number(item.quantity))));
-    }
-  }
-  for (const item of localArr || []) {
-    if (item && item.id && item.quantity > 0) {
-      const prev = map.get(String(item.id)) || 0;
-      map.set(String(item.id), Math.min(20, prev + Math.floor(Number(item.quantity))));
-    }
-  }
-  return Array.from(map.entries()).map(([id, quantity]) => ({ id, quantity }));
+  return normalizeCartEntries([...(remoteArr || []), ...(localArr || [])]);
 }
 
 function getProductById(id) {
@@ -143,13 +163,19 @@ function getCartDetails() {
   for (const entry of cart) {
     const p = getProductById(entry.id);
     if (!p) continue;
-    const unitCents = typeof p.priceCents === "number" ? p.priceCents : parsePriceCents(p.price);
+    const sizeKey = normalizeSizeKey(entry.size);
+    const size = getSize(sizeKey);
+    const unitCents = sizePriceCents(p, sizeKey);
     const qty = Math.max(1, entry.quantity);
     const lineCents = unitCents * qty;
     subtotalCents += lineCents;
     totalCount += qty;
     items.push({
+      key: entry.key || cartLineKey(p.id, sizeKey),
       id: p.id,
+      sizeKey,
+      sizeLabel: sizeLabel(sizeKey),
+      sizeOz: size.oz,
       name: p.name,
       image: p.image || "images/amber-vanilla.svg",
       stripeUrl: p.stripeUrl || "",
@@ -185,9 +211,51 @@ function applyConfig() {
 }
 
 // ---------- Product grid ----------
+function getSelectedSize(productId) {
+  return normalizeSizeKey(selectedSizes[productId] || DEFAULT_SIZE);
+}
+
+function cardBurnText(sizeKey) {
+  return "~" + getSize(sizeKey).burnHours + " hr burn";
+}
+
+function sizePillsHTML(p, selected) {
+  return (
+    '<div class="size-picker" role="radiogroup" aria-label="Choose a size for ' + esc(p.name) + '">' +
+      SIZES.map((sz) => {
+        const active = sz.key === selected;
+        return (
+          '<button type="button" class="size-pill' + (active ? " active" : "") + '" data-size="' + sz.key + '"' +
+            ' role="radio" aria-checked="' + (active ? "true" : "false") + '">' +
+            '<span class="size-pill-name">' + esc(sz.label) + "</span>" +
+            '<span class="size-pill-oz">' + sz.oz + " oz</span>" +
+          "</button>"
+        );
+      }).join("") +
+    "</div>"
+  );
+}
+
+function updateCardSize(card, sizeKey) {
+  const p = getProductById(card.getAttribute("data-id"));
+  if (!p) return;
+  const key = normalizeSizeKey(sizeKey);
+  selectedSizes[p.id] = key;
+  card.querySelectorAll(".size-pill").forEach((b) => {
+    const active = b.getAttribute("data-size") === key;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-checked", active ? "true" : "false");
+  });
+  const burnEl = card.querySelector("[data-size-burn]");
+  if (burnEl) burnEl.textContent = sizeLabel(key) + " \u2022 " + cardBurnText(key);
+  const priceEl = card.querySelector("[data-size-price]");
+  if (priceEl) priceEl.textContent = formatMoney(sizePriceCents(p, key));
+}
+
 function cardHTML(p) {
   const soldOut = isSoldOut(p);
-  const priceCents = typeof p.priceCents === "number" ? p.priceCents : parsePriceCents(p.price);
+  const selected = getSelectedSize(p.id);
+  const priceCents = sizePriceCents(p, selected);
   const priceLabel = formatMoney(priceCents);
   const promoBadge = p.badge ? '<span class="badge">' + esc(p.badge) + "</span>" : "<span></span>";
   let stockBadge = "";
@@ -206,8 +274,9 @@ function cardHTML(p) {
       '<div class="card-body">' +
         '<h3 class="card-title">' + esc(p.name) + "</h3>" +
         '<p class="card-notes">' + esc(p.scentNotes) + "</p>" +
-        '<p class="card-size">' + esc(p.sizeBurnTime || "8 oz soy jar • ~45 hr burn") + "</p>" +
-        '<p class="card-price">' + esc(priceLabel) + "</p>" +
+        sizePillsHTML(p, selected) +
+        '<p class="card-size" data-size-burn>' + esc(sizeLabel(selected)) + " \u2022 " + esc(cardBurnText(selected)) + "</p>" +
+        '<p class="card-price" data-size-price>' + esc(priceLabel) + "</p>" +
         '<div class="card-actions">' +
           '<button class="btn btn-primary btn-block add-to-cart" type="button"' + (soldOut ? " disabled" : "") + '>' +
             (soldOut ? "Sold Out" : "Add to Cart") +
@@ -267,27 +336,36 @@ function subscribeProducts() {
   );
 }
 
+// Size label for saved order items (older orders without a size were 8 oz Medium).
+function orderItemSizeLabel(i) {
+  if (i && i.size) return String(i.size);
+  if (i && i.sizeOz) return sizeLabel(i.sizeOz === 4 ? "small" : i.sizeOz === 12 ? "large" : "medium");
+  return sizeLabel(i && i.sizeKey ? i.sizeKey : "medium");
+}
+
 // ---------- Cart ----------
-function addToCart(productId, qty = 1, openDrawerAfter = false) {
+function addToCart(productId, qty = 1, openDrawerAfter = false, sizeKey = null) {
   const p = getProductById(productId);
   if (!p || isSoldOut(p)) return;
-  const existing = cart.find((c) => c.id === productId);
+  const size = normalizeSizeKey(sizeKey || getSelectedSize(productId));
+  const key = cartLineKey(productId, size);
+  const existing = cart.find((c) => c.key === key);
   if (existing) {
     existing.quantity = Math.min(20, existing.quantity + qty);
   } else {
-    cart.push({ id: productId, quantity: Math.min(20, qty) });
+    cart.push({ key, id: String(productId), size, quantity: Math.min(20, qty) });
   }
   renderCart();
   syncCartToCloud();
   if (openDrawerAfter) {
     openCartDrawer();
   } else {
-    showToast("Added " + p.name + " to cart");
+    showToast("Added " + p.name + " (" + sizeLabel(size) + ") to cart");
   }
 }
 
-function updateCartQty(productId, delta) {
-  const idx = cart.findIndex((c) => c.id === productId);
+function updateCartQty(lineKey, delta) {
+  const idx = cart.findIndex((c) => c.key === lineKey);
   if (idx === -1) return;
   const next = cart[idx].quantity + delta;
   if (next <= 0) cart.splice(idx, 1);
@@ -296,8 +374,8 @@ function updateCartQty(productId, delta) {
   syncCartToCloud();
 }
 
-function removeFromCart(productId) {
-  cart = cart.filter((c) => c.id !== productId);
+function removeFromCart(lineKey) {
+  cart = cart.filter((c) => c.key !== lineKey);
   renderCart();
   syncCartToCloud();
 }
@@ -330,13 +408,14 @@ function renderCart() {
   itemsEl.innerHTML = items
     .map(
       (item) =>
-        '<div class="cart-item" data-id="' + esc(item.id) + '">' +
+        '<div class="cart-item" data-key="' + esc(item.key) + '" data-id="' + esc(item.id) + '">' +
           '<img class="cart-item-img" src="' + esc(item.image) + '" alt="' + esc(item.name) + '">' +
           '<div>' +
             '<div class="cart-item-top">' +
               '<p class="cart-item-name">' + esc(item.name) + "</p>" +
               '<span class="cart-item-price">' + esc(formatMoneyExact(item.lineCents)) + "</span>" +
             "</div>" +
+            '<p class="cart-item-size">' + esc(item.sizeLabel) + "</p>" +
             '<p class="cart-item-unit">' + esc(formatMoney(item.priceCents)) + " each</p>" +
             '<div class="cart-item-controls">' +
               '<div class="qty-box">' +
@@ -434,8 +513,13 @@ async function handleCheckoutClick() {
       customerEmail: currentUser.email || "",
       items: items.map((i) => ({
         id: i.id,
+        key: i.key,
+        sizeKey: i.sizeKey,
+        size: i.sizeLabel,
+        sizeOz: i.sizeOz,
         name: i.name,
         priceCents: i.priceCents,
+        unitPriceCents: i.priceCents,
         quantity: i.quantity,
         lineCents: i.lineCents,
         image: i.image,
@@ -443,7 +527,7 @@ async function handleCheckoutClick() {
       })),
       itemCount: totalCount,
       subtotalCents,
-      fulfillment,
+      fulfillment: FULFILLMENT,
       note,
       status: "Pending Payment",
       createdAt: serverTimestamp(),
@@ -487,13 +571,12 @@ function showOrderConfirmation(order) {
   $("#confirm-order-number").textContent = order.orderNumber;
 
   const listHtml = order.items
-    .map((i) => "<li>" + esc(i.quantity) + "&times; " + esc(i.name) + " (" + esc(formatMoneyExact(i.lineCents)) + ")</li>")
+    .map((i) => "<li>" + esc(i.quantity) + "&times; " + esc(i.name) + " &ndash; " + esc(orderItemSizeLabel(i)) + " (" + esc(formatMoneyExact(i.lineCents)) + ")</li>")
     .join("");
-  const fulfillmentLabel = order.fulfillment === "shipping" ? "US Shipping" : "Local Pickup (Free)";
 
   $("#confirm-summary").innerHTML =
     "<ul>" + listHtml + "</ul>" +
-    "<p style='margin:0'><strong>Fulfillment:</strong> " + esc(fulfillmentLabel) + "</p>" +
+    "<p style='margin:0'><strong>Delivery:</strong> US Shipping</p>" +
     (order.note ? "<p style='margin:4px 0 0'><strong>Note:</strong> " + esc(order.note) + "</p>" : "") +
     "<p style='margin:6px 0 0;font-size:16px'><strong>Total: " + esc(formatMoneyExact(order.subtotalCents)) + "</strong></p>";
 
@@ -506,7 +589,8 @@ function showOrderConfirmation(order) {
   if (stripeInfo.isMultiItem) {
     callout.hidden = false;
     callout.innerHTML =
-      "<strong>Multi-item order:</strong> Enter <strong>" + esc(formatMoneyExact(order.subtotalCents)) +
+      "<strong>Amount to pay: " + esc(formatMoneyExact(order.subtotalCents)) + "</strong><br>Enter exactly <strong>" +
+      esc(formatMoneyExact(order.subtotalCents)) +
       "</strong> on the Stripe checkout page for Order <strong>" + esc(order.orderNumber) + "</strong>.";
   } else if (stripeInfo.singleQty > 1) {
     callout.hidden = false;
@@ -607,9 +691,9 @@ function subscribeMyOrders(uid) {
       listEl.innerHTML = orders
         .map((o) => {
           const itemsHtml = (o.items || [])
-            .map((i) => "<li>" + esc(i.quantity) + "&times; " + esc(i.name) + " (" + esc(formatMoneyExact(i.lineCents || i.priceCents * i.quantity)) + ")</li>")
+            .map((i) => "<li>" + esc(i.quantity) + "&times; " + esc(i.name) + " &ndash; " + esc(orderItemSizeLabel(i)) + " (" + esc(formatMoneyExact(i.lineCents || i.priceCents * i.quantity)) + ")</li>")
             .join("");
-          const fulfill = o.fulfillment === "shipping" ? "US Shipping" : "Local Pickup";
+          const fulfill = "US Shipping";
           const stripeInfo = buildStripeCheckoutUrl(o);
           const payLink =
             o.status === "Pending Payment"
@@ -701,7 +785,7 @@ async function handleSignUp(e) {
         uid: cred.user.uid,
         name,
         email,
-        cart: cart.map((c) => ({ id: c.id, quantity: c.quantity })),
+        cart: cartForStorage(),
         createdAt: serverTimestamp(),
         createdAtIso: new Date().toISOString(),
         updatedAt: serverTimestamp(),
@@ -764,7 +848,7 @@ onAuthStateChanged(auth, async (user) => {
           uid: user.uid,
           name,
           email: user.email || "",
-          cart: cart.map((c) => ({ id: c.id, quantity: c.quantity })),
+          cart: cartForStorage(),
           createdAt: serverTimestamp(),
           createdAtIso: new Date().toISOString(),
           updatedAt: serverTimestamp(),
@@ -811,12 +895,15 @@ function bindEvents() {
   });
 
   $("#product-grid").addEventListener("click", (e) => {
+    const sizeBtn = e.target.closest(".size-pill");
     const addBtn = e.target.closest(".add-to-cart");
     const quickBtn = e.target.closest(".quick-buy");
     const card = e.target.closest(".card");
     if (!card) return;
     const id = card.getAttribute("data-id");
-    if (addBtn) {
+    if (sizeBtn) {
+      updateCardSize(card, sizeBtn.getAttribute("data-size"));
+    } else if (addBtn) {
       addToCart(id, 1, false);
       const orig = addBtn.textContent;
       addBtn.textContent = "Added ✓";
@@ -831,7 +918,7 @@ function bindEvents() {
   $("#cart-items").addEventListener("click", (e) => {
     const row = e.target.closest(".cart-item");
     if (!row) return;
-    const id = row.getAttribute("data-id");
+    const id = row.getAttribute("data-key");
     const qtyBtn = e.target.closest("[data-qty-delta]");
     if (qtyBtn) {
       updateCartQty(id, Number(qtyBtn.getAttribute("data-qty-delta")));
@@ -840,17 +927,6 @@ function bindEvents() {
     if (e.target.closest("[data-remove]")) {
       removeFromCart(id);
     }
-  });
-
-  document.querySelectorAll("[data-fulfillment]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      fulfillment = btn.getAttribute("data-fulfillment");
-      document.querySelectorAll("[data-fulfillment]").forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-pressed", active ? "true" : "false");
-      });
-    });
   });
 
   $("#cart-checkout-btn").addEventListener("click", handleCheckoutClick);

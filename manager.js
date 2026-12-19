@@ -31,7 +31,9 @@ import {
   statusClass,
   formatDate,
   friendlyAuthError,
-} from "./firebase-config.js";
+  sizeLabel,
+  sizePriceCents,
+} from "./firebase-config.js?v=4";
 
 const app = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -192,6 +194,37 @@ function renderStats() {
   $("#stat-accounts").textContent = String(usersData.length);
 }
 
+// Size label for saved order items (older orders without a size were 8 oz Medium).
+function orderItemSizeLabel(i) {
+  if (i && i.size) return String(i.size);
+  if (i && i.sizeOz) return sizeLabel(i.sizeOz === 4 ? "small" : i.sizeOz === 12 ? "large" : "medium");
+  return sizeLabel(i && i.sizeKey ? i.sizeKey : "medium");
+}
+
+function dollarsInput(cents) {
+  return ((Number(cents) || 0) / 100).toFixed(2).replace(/\.00$/, "");
+}
+
+function sizePricesSummary(p) {
+  return (
+    "Small 4 oz " + formatMoney(sizePriceCents(p, "small")) +
+    " &middot; Medium 8 oz " + formatMoney(sizePriceCents(p, "medium")) +
+    " &middot; Large 12 oz " + formatMoney(sizePriceCents(p, "large"))
+  );
+}
+
+// Read optional Small/Large override inputs. Blank = auto (Medium - $4 / + $6).
+function readSizeOverrides(fd) {
+  const out = {};
+  for (const key of ["small", "large"]) {
+    const raw = String(fd.get("price_" + key) || "").trim();
+    if (!raw) continue;
+    const v = parseFloat(raw);
+    if (Number.isFinite(v) && v > 0) out[key] = Math.round(v * 100);
+  }
+  return out;
+}
+
 // ---------- Render Orders ----------
 function renderOrders() {
   const listEl = $("#mgr-orders-list");
@@ -216,12 +249,14 @@ function renderOrders() {
             esc(i.quantity) +
             "&times; " +
             esc(i.name) +
+            " &ndash; " +
+            esc(orderItemSizeLabel(i)) +
             " &mdash; " +
             esc(formatMoneyExact(i.lineCents || i.priceCents * i.quantity)) +
             "</li>"
         )
         .join("");
-      const fulfill = o.fulfillment === "shipping" ? "US Shipping" : "Local Pickup (Free)";
+      const fulfill = "US Shipping";
       const currentStatus = o.status || "Pending Payment";
       const optionsHtml = ORDER_STATUSES.map(
         (st) => '<option value="' + esc(st) + '"' + (st === currentStatus ? " selected" : "") + ">" + esc(st) + "</option>"
@@ -309,8 +344,13 @@ function renderProductsAdmin() {
 
   listEl.innerHTML = productsData
     .map((p) => {
-      const dollars = ((Number(p.priceCents) || 0) / 100).toFixed(2).replace(/\.00$/, "");
+      const dollars = dollarsInput(p.priceCents);
       const active = p.active !== false;
+      const ovRaw = p.sizePricesCents || {};
+      const ov = {
+        small: typeof ovRaw.small === "number" && ovRaw.small > 0 ? dollarsInput(ovRaw.small) : "",
+        large: typeof ovRaw.large === "number" && ovRaw.large > 0 ? dollarsInput(ovRaw.large) : "",
+      };
       return (
         '<form class="prod-admin-card" data-prod-form="' + esc(p.id) + '">' +
           '<div class="prod-admin-head">' +
@@ -326,8 +366,16 @@ function renderProductsAdmin() {
               '<input class="input" name="name" type="text" required value="' + esc(p.name) + '">' +
             "</div>" +
             '<div class="field-group">' +
-              '<label class="field-label">Price ($)</label>' +
+              '<label class="field-label">Medium 8 oz Price ($)</label>' +
               '<input class="input" name="price" type="number" step="0.01" min="1" required value="' + esc(dollars) + '">' +
+            "</div>" +
+            '<div class="field-group">' +
+              '<label class="field-label">Small 4 oz Price ($) <span class="muted">(blank = auto)</span></label>' +
+              '<input class="input" name="price_small" type="number" step="0.01" min="1" placeholder="' + esc(dollarsInput(sizePriceCents({ priceCents: p.priceCents }, "small"))) + '" value="' + esc(ov.small) + '">' +
+            "</div>" +
+            '<div class="field-group">' +
+              '<label class="field-label">Large 12 oz Price ($) <span class="muted">(blank = auto)</span></label>' +
+              '<input class="input" name="price_large" type="number" step="0.01" min="1" placeholder="' + esc(dollarsInput(sizePriceCents({ priceCents: p.priceCents }, "large"))) + '" value="' + esc(ov.large) + '">' +
             "</div>" +
             '<div class="field-group">' +
               '<label class="field-label">Stock Count</label>' +
@@ -346,6 +394,7 @@ function renderProductsAdmin() {
               '<input class="input" name="stripeUrl" type="url" value="' + esc(p.stripeUrl || "") + '">' +
             "</div>" +
           "</div>" +
+          '<p class="muted size-summary" style="margin:10px 0 0;font-size:13px">Sizes on shop: ' + sizePricesSummary(p) + "</p>" +
           '<div class="editor-actions">' +
             '<button class="btn btn-primary btn-sm" type="submit">Save Changes</button>' +
           "</div>" +
@@ -549,6 +598,7 @@ $("#mgr-products-list").addEventListener("submit", async (e) => {
   const badge = String(fd.get("badge") || "").trim();
   const scentNotes = String(fd.get("scentNotes") || "").trim();
   const stripeUrl = String(fd.get("stripeUrl") || "").trim();
+  const sizePricesCents = readSizeOverrides(fd);
   const active = form.querySelector('input[name="active"]').checked;
   const priceCents = Math.round(priceDollars * 100);
 
@@ -569,6 +619,7 @@ $("#mgr-products-list").addEventListener("submit", async (e) => {
         stock,
         badge,
         stripeUrl,
+        sizePricesCents,
         active,
         sortOrder: existing.sortOrder || 10,
         updatedAt: serverTimestamp(),

@@ -111,6 +111,59 @@ export function formatMoneyExact(cents) {
   return "$" + n.toFixed(2);
 }
 
+// ---------- Candle sizes (Small / Medium / Large) ----------
+// Medium (8 oz) is the base price stored on each product (priceCents).
+// Small and Large default to base - $4 and base + $6 unless the product
+// document sets optional sizePricesCents.{small,large} overrides.
+export const SIZES = [
+  { key: "small", label: "Small", oz: 4, burnHours: 25, deltaCents: -400 },
+  { key: "medium", label: "Medium", oz: 8, burnHours: 45, deltaCents: 0 },
+  { key: "large", label: "Large", oz: 12, burnHours: 65, deltaCents: 600 },
+];
+export const DEFAULT_SIZE = "medium";
+
+export function normalizeSizeKey(key) {
+  const k = String(key || "").toLowerCase().trim();
+  return SIZES.some((s) => s.key === k) ? k : DEFAULT_SIZE;
+}
+
+export function getSize(key) {
+  const k = normalizeSizeKey(key);
+  return SIZES.find((s) => s.key === k);
+}
+
+export function sizeLabel(key) {
+  const s = getSize(key);
+  return s.label + " \u00b7 " + s.oz + " oz";
+}
+
+export function sizeBurnText(key) {
+  const s = getSize(key);
+  return s.oz + " oz soy jar \u2022 ~" + s.burnHours + " hr burn";
+}
+
+export function basePriceCents(p) {
+  if (!p) return 0;
+  if (typeof p.priceCents === "number") return p.priceCents;
+  return parsePriceCents(p.price);
+}
+
+export function sizePriceCents(p, key) {
+  const s = getSize(key);
+  const base = basePriceCents(p);
+  const overrides = (p && p.sizePricesCents) || {};
+  const ov = overrides[s.key];
+  if (s.key !== "medium" && typeof ov === "number" && Number.isFinite(ov) && ov > 0) {
+    return Math.round(ov);
+  }
+  if (s.key === "medium") return base;
+  return Math.max(100, base + s.deltaCents);
+}
+
+export function cartLineKey(productId, sizeKey) {
+  return String(productId) + "__" + normalizeSizeKey(sizeKey);
+}
+
 export function isValidStripeUrl(url) {
   if (!url || typeof url !== "string") return false;
   const u = url.trim();
@@ -119,24 +172,30 @@ export function isValidStripeUrl(url) {
 }
 
 export function buildStripeCheckoutUrl(order) {
+  // Use a candle's own Payment Link only for a single Medium (8 oz) line whose
+  // unit price still matches that link's price. Small / Large sizes, changed
+  // prices, and multi-line carts go to the custom-amount multi-item link.
   const items = Array.isArray(order.items) ? order.items : [];
-  const isSingleType = items.length === 1 && isValidStripeUrl(items[0].stripeUrl);
+  let isSingleType = false;
+  if (items.length === 1 && isValidStripeUrl(items[0].stripeUrl)) {
+    const it = items[0];
+    const sizeKey = normalizeSizeKey(it.sizeKey || (it.sizeOz === 4 ? "small" : it.sizeOz === 12 ? "large" : "medium"));
+    const unit = typeof it.unitPriceCents === "number" ? it.unitPriceCents : it.priceCents;
+    const def = DEFAULT_PRODUCTS.find((p) => String(p.id) === String(it.id));
+    // Starter candles: their Payment Link price is the original Medium price.
+    // Manager-added candles: their Payment Link matches the saved Medium price.
+    const linkPriceOk = def ? unit === def.priceCents : true;
+    isSingleType = sizeKey === "medium" && linkPriceOk;
+  }
   const baseUrl = isSingleType ? items[0].stripeUrl.trim() : MULTI_ITEM_STRIPE_URL;
+  const singleQty = isSingleType ? (items[0].quantity || 1) : 1;
   try {
     const u = new URL(baseUrl);
     if (order.customerEmail) u.searchParams.set("prefilled_email", order.customerEmail);
     if (order.orderNumber) u.searchParams.set("client_reference_id", order.orderNumber);
-    return {
-      url: u.toString(),
-      isMultiItem: !isSingleType,
-      singleQty: isSingleType ? (items[0].quantity || 1) : 1,
-    };
+    return { url: u.toString(), isMultiItem: !isSingleType, singleQty };
   } catch {
-    return {
-      url: baseUrl,
-      isMultiItem: !isSingleType,
-      singleQty: isSingleType ? (items[0].quantity || 1) : 1,
-    };
+    return { url: baseUrl, isMultiItem: !isSingleType, singleQty };
   }
 }
 
