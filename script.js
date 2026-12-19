@@ -40,7 +40,7 @@ import {
   sizeLabel,
   sizePriceCents,
   cartLineKey,
-} from "./firebase-config.js?v=5";
+} from "./firebase-config.js?v=6";
 
 // ---------- SHOP INFO ----------
 const SHOP_CONFIG = {
@@ -246,7 +246,7 @@ function updateCardSize(card, sizeKey) {
     b.setAttribute("aria-checked", active ? "true" : "false");
   });
   const burnEl = card.querySelector("[data-size-burn]");
-  if (burnEl) burnEl.textContent = sizeLabel(key) + " \u2022 " + cardBurnText(key);
+  if (burnEl) burnEl.textContent = cardBurnText(key);
   const priceEl = card.querySelector("[data-size-price]");
   if (priceEl) priceEl.textContent = formatMoney(sizePriceCents(p, key));
 }
@@ -274,7 +274,7 @@ function cardHTML(p) {
         '<h3 class="card-title">' + esc(p.name) + "</h3>" +
         '<p class="card-notes">' + esc(p.scentNotes) + "</p>" +
         sizePillsHTML(p, selected) +
-        '<p class="card-size" data-size-burn>' + esc(sizeLabel(selected)) + " \u2022 " + esc(cardBurnText(selected)) + "</p>" +
+        '<p class="card-size" data-size-burn>' + esc(cardBurnText(selected)) + "</p>" +
         '<p class="card-price" data-size-price>' + esc(priceLabel) + "</p>" +
         '<div class="card-actions">' +
           '<button class="btn btn-primary btn-block add-to-cart" type="button"' + (soldOut ? " disabled" : "") + '>' +

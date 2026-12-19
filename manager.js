@@ -33,7 +33,7 @@ import {
   friendlyAuthError,
   sizeLabel,
   sizePriceCents,
-} from "./firebase-config.js?v=5";
+} from "./firebase-config.js?v=6";
 
 const app = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app);
