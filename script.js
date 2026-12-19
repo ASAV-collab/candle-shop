@@ -17,7 +17,6 @@ const SHOP_CONFIG = {
 // To add a candle: copy one block (from { to },), paste it below, and edit it.
 // image: put your photo in the images/ folder and write its path, e.g. "images/my-candle.jpg"
 // stripeUrl: paste the candle's Stripe Payment Link (starts with https://buy.stripe.com/)
-// paypalUrl: paste the candle's PayPal link (e.g. https://www.paypal.com/ncp/payment/...)
 // badge: small label on the photo, e.g. "Bestseller". Use "" for no badge.
 const PRODUCTS = [
   {
@@ -29,7 +28,6 @@ const PRODUCTS = [
     image: "images/amber-vanilla.svg",
     badge: "Bestseller",
     stripeUrl: "https://buy.stripe.com/8x23cu38s88eb8T4SZeME00",
-    paypalUrl: "https://www.paypal.com/REPLACE_WITH_AMBER_VANILLA_LINK",
   },
   {
     id: "cedar-smoke",
@@ -40,7 +38,6 @@ const PRODUCTS = [
     image: "images/cedar-smoke.svg",
     badge: "",
     stripeUrl: "https://buy.stripe.com/eVq9AS5gA4W2gtd3OVeME01",
-    paypalUrl: "https://www.paypal.com/REPLACE_WITH_CEDAR_SMOKE_LINK",
   },
   {
     id: "spiced-chai",
@@ -51,7 +48,6 @@ const PRODUCTS = [
     image: "images/spiced-chai.svg",
     badge: "New",
     stripeUrl: "https://buy.stripe.com/9B6eVc24o4W2el51GNeME02",
-    paypalUrl: "https://www.paypal.com/REPLACE_WITH_SPICED_CHAI_LINK",
   },
   {
     id: "lavender-mist",
@@ -62,7 +58,6 @@ const PRODUCTS = [
     image: "images/lavender-mist.svg",
     badge: "",
     stripeUrl: "https://buy.stripe.com/7sY14m6kE3RYfp9717eME03",
-    paypalUrl: "https://www.paypal.com/REPLACE_WITH_LAVENDER_MIST_LINK",
   },
 ];
 
@@ -127,7 +122,6 @@ const PRODUCTS = [
           '<p class="card-price">' + esc(p.price) + "</p>" +
           '<div class="card-actions">' +
             '<a class="btn btn-primary btn-block buy-stripe" href="' + esc(p.stripeUrl || "#") + '" target="_blank" rel="noopener" aria-label="Buy ' + esc(p.name) + ' now">Buy Now</a>' +
-            '<a class="btn btn-secondary btn-block buy-paypal" href="' + esc(p.paypalUrl || "#") + '" target="_blank" rel="noopener" aria-label="Pay with PayPal for ' + esc(p.name) + '">Pay with PayPal</a>' +
           "</div>" +
         "</div>" +
       "</article>"
@@ -169,7 +163,7 @@ const PRODUCTS = [
   }
 
   function onGridClick(e) {
-    const link = e.target.closest("a.buy-stripe, a.buy-paypal");
+    const link = e.target.closest("a.buy-stripe");
     if (!link) return;
     const card = link.closest(".card");
     const product = PRODUCTS.find((p) => String(p.id) === card.getAttribute("data-id"));
