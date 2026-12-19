@@ -29,7 +29,7 @@ const PRODUCTS = [
     image: "images/amber-vanilla.svg",
     badge: "Bestseller",
     stripeUrl: "https://buy.stripe.com/8x23cu38s88eb8T4SZeME00",
-    paypalUrl: "https://www.paypal.com/8x23cu38s88eb8T4SZeME00",
+    paypalUrl: "https://www.paypal.com/REPLACE_WITH_AMBER_VANILLA_LINK",
   },
   {
     id: "cedar-smoke",
@@ -40,7 +40,7 @@ const PRODUCTS = [
     image: "images/cedar-smoke.svg",
     badge: "",
     stripeUrl: "https://buy.stripe.com/eVq9AS5gA4W2gtd3OVeME01",
-    paypalUrl: "https://www.paypal.com/eVq9AS5gA4W2gtd3OVeME01",
+    paypalUrl: "https://www.paypal.com/REPLACE_WITH_CEDAR_SMOKE_LINK",
   },
   {
     id: "spiced-chai",
@@ -51,7 +51,7 @@ const PRODUCTS = [
     image: "images/spiced-chai.svg",
     badge: "New",
     stripeUrl: "https://buy.stripe.com/9B6eVc24o4W2el51GNeME02",
-    paypalUrl: "https://www.paypal.com/9B6eVc24o4W2el51GNeME02",
+    paypalUrl: "https://www.paypal.com/REPLACE_WITH_SPICED_CHAI_LINK",
   },
   {
     id: "lavender-mist",
@@ -62,7 +62,7 @@ const PRODUCTS = [
     image: "images/lavender-mist.svg",
     badge: "",
     stripeUrl: "https://buy.stripe.com/7sY14m6kE3RYfp9717eME03",
-    paypalUrl: "https://www.paypal.com/7sY14m6kE3RYfp9717eME03",
+    paypalUrl: "https://www.paypal.com/REPLACE_WITH_LAVENDER_MIST_LINK",
   },
 ];
 
