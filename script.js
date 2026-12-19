@@ -4,7 +4,7 @@
 
 // ---------- SHOP INFO ----------
 const SHOP_CONFIG = {
-  shopName: "[SHOP NAME]",
+  shopName: "GlowCandle",
   tagline: "Warm, cozy hand-poured candles for every room in your home.",
   aboutText: "Every candle is hand-poured in small batches with clean-burning soy wax.",
   pickupInfo: "Free. We'll message you when your order is ready.",
