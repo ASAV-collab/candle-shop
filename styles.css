@@ -673,3 +673,38 @@ body.modal-open { overflow: hidden; }
   .hero { padding: 84px 0 74px; }
   .section { padding: 68px 0; }
 }
+
+/* GlowCandle logo in front of the shop name */
+.brand-logo {
+  display: inline-block;
+  flex: none;
+  object-fit: contain;
+  vertical-align: middle;
+  border-radius: 22%;
+  filter: drop-shadow(0 2px 6px rgba(200, 116, 30, 0.35));
+}
+.topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.brand-logo-top { width: 36px; height: 36px; }
+.hero-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22em;
+  flex-wrap: nowrap;
+}
+.brand-logo-hero { width: 1.25em; height: 1.25em; }
+@media (max-width: 420px) {
+  .topbar-brand { font-size: 19px; gap: 7px; }
+  .brand-logo-top { width: 32px; height: 32px; }
+  .topbar-inner { gap: 6px; }
+  .topbar-actions { gap: 6px; }
+  .topbar .nav-btn { padding: 6px 10px; }
+}
+@media (max-width: 340px) {
+  .topbar-brand { font-size: 17px; gap: 6px; }
+  .brand-logo-top { width: 28px; height: 28px; }
+}

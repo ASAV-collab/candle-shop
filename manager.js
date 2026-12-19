@@ -391,36 +391,38 @@ $("#mgr-signin-form").addEventListener("submit", async (e) => {
   }
 });
 
-$("#mgr-setup-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const errEl = $("#mgr-setup-error");
-  errEl.hidden = true;
-  const email = $("#mgr-setup-email").value.trim();
-  const password = $("#mgr-setup-password").value;
-  if (!email || !password) {
-    errEl.textContent = "Please enter your owner email and a password.";
-    errEl.hidden = false;
-    return;
-  }
-  if (password.length < 6) {
-    errEl.textContent = "Password must be at least 6 characters.";
-    errEl.hidden = false;
-    return;
-  }
-  const btn = $("#mgr-setup-btn");
-  btn.disabled = true;
-  btn.textContent = "Setting up...";
-  try {
-    await createUserWithEmailAndPassword(auth, email, password);
-    $("#mgr-setup-form").reset();
-  } catch (err) {
-    errEl.textContent = friendlyAuthError(err);
-    errEl.hidden = false;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Create Owner Login";
-  }
-});
+if ($("#mgr-setup-form")) {
+  $("#mgr-setup-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errEl = $("#mgr-setup-error");
+    errEl.hidden = true;
+    const email = $("#mgr-setup-email").value.trim();
+    const password = $("#mgr-setup-password").value;
+    if (!email || !password) {
+      errEl.textContent = "Please enter your owner email and a password.";
+      errEl.hidden = false;
+      return;
+    }
+    if (password.length < 6) {
+      errEl.textContent = "Password must be at least 6 characters.";
+      errEl.hidden = false;
+      return;
+    }
+    const btn = $("#mgr-setup-btn");
+    btn.disabled = true;
+    btn.textContent = "Setting up...";
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+      $("#mgr-setup-form").reset();
+    } catch (err) {
+      errEl.textContent = friendlyAuthError(err);
+      errEl.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Create Owner Login";
+    }
+  });
+}
 
 document.querySelectorAll("[data-gate-tab]").forEach((btn) => {
   btn.addEventListener("click", () => setGateTab(btn.getAttribute("data-gate-tab")));

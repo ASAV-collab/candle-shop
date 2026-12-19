@@ -430,3 +430,27 @@ a { color: var(--amber-dark); }
 @media (min-width: 900px) {
   .products-admin-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* GlowCandle logo in front of the brand */
+.brand-logo {
+  display: inline-block;
+  flex: none;
+  object-fit: contain;
+  vertical-align: middle;
+  border-radius: 22%;
+  filter: drop-shadow(0 2px 6px rgba(200, 116, 30, 0.35));
+}
+.brand-logo-mgr { width: 36px; height: 36px; }
+.gate-card h1.gate-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.brand-logo-gate { width: 52px; height: 52px; }
+@media (max-width: 420px) {
+  .gate-card h1.gate-title { font-size: 25px; gap: 9px; }
+  .brand-logo-gate { width: 44px; height: 44px; }
+}
